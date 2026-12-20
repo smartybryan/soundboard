@@ -22,6 +22,22 @@ Recording uses the microphone, which browsers only allow on `localhost` or HTTPS
 If you open the board from another device by IP address, use upload instead
 (or put it behind HTTPS).
 
+Settings can also come from the environment: `SOUNDBOARD_ADDR`, `SOUNDBOARD_DATA`,
+and `SOUNDBOARD_PASSWORD`. When a password is set, the browser asks for it
+(any user name works). Always set one on a server others can reach.
+
+## Deploy
+
+```bash
+make deploy
+```
+
+This builds a Linux binary, copies it to `bryan@oyd:/home/bryan/soundboard`
+and restarts it there on `127.0.0.1:8081`. The first time, it stops and asks you
+to create `soundboard.env` with a password on the server. See
+[deploy/DEPLOY.md](deploy/DEPLOY.md) for that and for the HTTPS proxy setup.
+`make build` makes just the zip in `dist/`.
+
 ## Using it
 
 - **+ New voice** — add a character. Record a sample with **● Record**, or

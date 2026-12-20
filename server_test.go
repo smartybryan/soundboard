@@ -196,3 +196,35 @@ func TestUploadFallsBackToFileExtension(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 }
+
+func TestRequirePassword(t *testing.T) {
+	ok := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) })
+	srv := httptest.NewServer(RequirePassword("s3cret", ok))
+	t.Cleanup(srv.Close)
+
+	for _, tc := range []struct {
+		name, password string
+		auth           bool
+		want           int
+	}{
+		{"no credentials", "", false, http.StatusUnauthorized},
+		{"wrong password", "nope", true, http.StatusUnauthorized},
+		{"right password", "s3cret", true, http.StatusOK},
+	} {
+		req, _ := http.NewRequest("GET", srv.URL+"/api/buttons", nil)
+		if tc.auth {
+			req.SetBasicAuth("anyone", tc.password)
+		}
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if res.StatusCode != tc.want {
+			t.Errorf("%s: status %d, want %d", tc.name, res.StatusCode, tc.want)
+		}
+		if tc.want == http.StatusUnauthorized && res.Header.Get("WWW-Authenticate") == "" {
+			t.Errorf("%s: missing WWW-Authenticate", tc.name)
+		}
+	}
+}

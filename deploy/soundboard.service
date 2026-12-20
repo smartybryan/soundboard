@@ -1,0 +1,25 @@
+[Unit]
+Description=Voice Board (soundboard)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=soundboard
+Group=soundboard
+EnvironmentFile=/etc/soundboard.env
+Environment=SOUNDBOARD_DATA=/var/lib/soundboard
+ExecStart=/opt/soundboard/soundboard
+WorkingDirectory=/var/lib/soundboard
+Restart=on-failure
+RestartSec=3
+
+# Hardening: the service can only write to its data directory.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/soundboard
+
+[Install]
+WantedBy=multi-user.target

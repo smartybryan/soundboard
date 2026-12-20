@@ -1,0 +1,101 @@
+# Deploying Voice Board on a Linux server
+
+This zip has everything the server needs. The web page is built into the
+`soundboard` binary.
+
+## Quick path: deploy.sh (what `make deploy` uses)
+
+`make deploy` copies the zip to `bryan@oyd:/home/bryan/soundboard`, unzips it
+and runs `deploy.sh`, which restarts the server from that folder.
+
+The first time, `deploy.sh` stops and asks for settings. On the server:
+
+```sh
+cd ~/soundboard
+cp soundboard.env.example soundboard.env && chmod 600 soundboard.env
+nano soundboard.env        # set SOUNDBOARD_PASSWORD
+./deploy.sh
+```
+
+After that, every `make deploy` just restarts it with the new build.
+
+- Recordings and `board.json` live in `~/soundboard/data` (unzipping a new
+  build never touches them).
+- Output goes to `~/soundboard/soundboard.log`; the process id is in `soundboard.pid`.
+- It listens on `127.0.0.1:8081`, reachable only from the server itself. Put
+  HTTPS in front of it (below). The browser only allows microphone recording
+  over HTTPS.
+
+## HTTPS in front of the app
+
+Each option forwards requests to `127.0.0.1:8081` and allows uploads up to 50 MB.
+
+### cPanel / WHM (Apache)
+
+Replace `USER` and `voices.example.com`:
+
+```sh
+sudo mkdir -p /etc/apache2/conf.d/userdata/ssl/2_4/USER/voices.example.com
+sudo tee /etc/apache2/conf.d/userdata/ssl/2_4/USER/voices.example.com/soundboard.conf <<'EOF'
+ProxyPreserveHost On
+ProxyPass        / http://127.0.0.1:8081/
+ProxyPassReverse / http://127.0.0.1:8081/
+LimitRequestBody 53477376
+EOF
+sudo /scripts/rebuildhttpdconf && sudo /scripts/restartsrv_httpd
+```
+
+Also turn on Force HTTPS Redirect for that domain in cPanel.
+
+### Caddy
+
+```
+voices.example.com {
+	request_body {
+		max_size 51MB
+	}
+	reverse_proxy 127.0.0.1:8081
+}
+```
+
+### nginx
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name voices.example.com;
+    # ssl_certificate lines from certbot go here
+
+    client_max_body_size 51m;
+
+    location / {
+        proxy_pass http://127.0.0.1:8081;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}
+```
+
+## Alternative: systemd service
+
+Use this or `deploy.sh`, not both: they would fight over the port.
+
+```sh
+unzip -o soundboard.zip
+sudo useradd --system --home /var/lib/soundboard --shell /usr/sbin/nologin soundboard
+sudo install -d -o soundboard -g soundboard -m 750 /var/lib/soundboard
+sudo install -D -m 755 soundboard /opt/soundboard/soundboard
+sudo install -m 600 soundboard.env.example /etc/soundboard.env
+sudo nano /etc/soundboard.env            # set SOUNDBOARD_PASSWORD
+sudo install -m 644 soundboard.service /etc/systemd/system/soundboard.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now soundboard
+```
+
+Upgrade: `sudo install -m 755 soundboard /opt/soundboard/soundboard && sudo systemctl restart soundboard`.
+Logs: `sudo journalctl -u soundboard -f`.
+
+## Backups
+
+Back up the data folder (`~/soundboard/data`, or `/var/lib/soundboard` with
+systemd). It holds every recording.
