@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Voice Board</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎙️</text></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Voice Board</h1>
+    <input id="search" type="search" placeholder="Find a voice…" aria-label="Find a voice" autocomplete="off">
+    <div class="topbar-actions">
+      <button id="edit-toggle" class="btn" type="button" aria-pressed="false">Arrange</button>
+      <button id="add" class="btn btn-primary" type="button">+ New voice</button>
+    </div>
+  </header>
+
+  <main>
+    <p id="hint" class="hint">Click a voice to hear it. Keys <kbd>1</kbd>–<kbd>0</kbd> play the first ten, <kbd>Esc</kbd> stops.</p>
+    <div id="grid" class="grid" aria-live="polite"></div>
+    <div id="empty" class="empty" hidden>
+      <p>Your board is empty.</p>
+      <p>Add a button for each character, then record or upload a sample of their voice.</p>
+      <button class="btn btn-primary" type="button" data-action="add">+ Add your first voice</button>
+    </div>
+  </main>
+
+  <section id="practice" class="practice" hidden aria-label="Practice">
+    <div class="practice-info">
+      <span class="practice-label">Practicing</span>
+      <strong id="practice-name"></strong>
+      <span id="practice-notes" class="practice-notes"></span>
+    </div>
+    <div class="practice-controls">
+      <button id="p-ref" class="btn" type="button">▶ Reference</button>
+      <button id="p-rec" class="btn btn-record" type="button">● Record my take</button>
+      <span id="p-meter" class="meter" hidden><span></span></span>
+      <button id="p-take" class="btn" type="button" disabled>▶ My take</button>
+      <button id="p-both" class="btn" type="button" disabled title="Reference, then your take">▶ Compare</button>
+      <button id="p-close" class="btn btn-quiet" type="button" aria-label="Close practice bar">✕</button>
+    </div>
+  </section>
+
+  <dialog id="editor" class="editor">
+    <form id="editor-form" method="dialog">
+      <h2 id="editor-title">New voice</h2>
+
+      <label class="field">
+        <span>Character</span>
+        <input id="f-name" name="name" required maxlength="80" placeholder="e.g. Captain Rourke" autocomplete="off">
+      </label>
+
+      <label class="field">
+        <span>Voice notes</span>
+        <textarea id="f-notes" name="notes" rows="3" maxlength="2000" placeholder="e.g. Gravelly, slow, a little Irish. Drops his g's. Chapter 4 intro line."></textarea>
+      </label>
+
+      <fieldset class="field">
+        <legend>Color</legend>
+        <div id="f-colors" class="swatches"></div>
+      </fieldset>
+
+      <fieldset class="field sound">
+        <legend>Sound</legend>
+        <audio id="f-audio" controls hidden></audio>
+        <p id="f-sound-status" class="muted">No sound yet.</p>
+        <div class="sound-actions">
+          <button id="f-rec" class="btn btn-record" type="button">● Record</button>
+          <span id="f-meter" class="meter" hidden><span></span></span>
+          <label class="btn">
+            Upload file…
+            <input id="f-file" type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm,.flac,.aiff" hidden>
+          </label>
+        </div>
+      </fieldset>
+
+      <p id="f-error" class="error" role="alert" hidden></p>
+
+      <div class="editor-footer">
+        <button id="f-delete" class="btn btn-danger" type="button" hidden>Delete</button>
+        <span class="spacer"></span>
+        <button id="f-cancel" class="btn" type="button">Cancel</button>
+        <button id="f-save" class="btn btn-primary" type="submit" value="save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
