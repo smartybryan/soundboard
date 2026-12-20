@@ -22,24 +22,29 @@ After that, every `make deploy` just restarts it with the new build.
 - Recordings and `board.json` live in `~/soundboard/data` (unzipping a new
   build never touches them).
 - Output goes to `~/soundboard/soundboard.log`; the process id is in `soundboard.pid`.
-- It listens on `127.0.0.1:8081`, reachable only from the server itself. Put
+- It listens on `127.0.0.1:8083`, reachable only from the server itself. Put
   HTTPS in front of it (below). The browser only allows microphone recording
   over HTTPS.
 
 ## HTTPS in front of the app
 
-Each option forwards requests to `127.0.0.1:8081` and allows uploads up to 50 MB.
+Each option forwards requests to `127.0.0.1:8083` and allows uploads up to 50 MB.
 
-### cPanel / WHM (Apache)
+### cPanel / WHM (Apache) — Bluehost
 
-Replace `USER` and `voices.example.com`:
+1. Point `sound-board.oldyellowdoor.com` at the server (A record).
+2. In cPanel → Domains, add `sound-board.oldyellowdoor.com` as a subdomain, so
+   Apache has a site for it and AutoSSL issues its certificate. The A record
+   alone isn't enough.
+3. Add the proxy include, replacing `USER` with the cPanel account name that
+   owns the domain:
 
 ```sh
-sudo mkdir -p /etc/apache2/conf.d/userdata/ssl/2_4/USER/voices.example.com
-sudo tee /etc/apache2/conf.d/userdata/ssl/2_4/USER/voices.example.com/soundboard.conf <<'EOF'
+sudo mkdir -p /etc/apache2/conf.d/userdata/ssl/2_4/USER/sound-board.oldyellowdoor.com
+sudo tee /etc/apache2/conf.d/userdata/ssl/2_4/USER/sound-board.oldyellowdoor.com/soundboard.conf <<'EOF'
 ProxyPreserveHost On
-ProxyPass        / http://127.0.0.1:8081/
-ProxyPassReverse / http://127.0.0.1:8081/
+ProxyPass        / http://127.0.0.1:8083/
+ProxyPassReverse / http://127.0.0.1:8083/
 LimitRequestBody 53477376
 EOF
 sudo /scripts/rebuildhttpdconf && sudo /scripts/restartsrv_httpd
@@ -50,11 +55,11 @@ Also turn on Force HTTPS Redirect for that domain in cPanel.
 ### Caddy
 
 ```
-voices.example.com {
+sound-board.oldyellowdoor.com {
 	request_body {
 		max_size 51MB
 	}
-	reverse_proxy 127.0.0.1:8081
+	reverse_proxy 127.0.0.1:8083
 }
 ```
 
@@ -63,13 +68,13 @@ voices.example.com {
 ```nginx
 server {
     listen 443 ssl;
-    server_name voices.example.com;
+    server_name sound-board.oldyellowdoor.com;
     # ssl_certificate lines from certbot go here
 
     client_max_body_size 51m;
 
     location / {
-        proxy_pass http://127.0.0.1:8081;
+        proxy_pass http://127.0.0.1:8083;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     }

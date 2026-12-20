@@ -33,7 +33,7 @@ make deploy
 ```
 
 This builds a Linux binary, copies it to `bryan@oyd:/home/bryan/soundboard`
-and restarts it there on `127.0.0.1:8081`. The first time, it stops and asks you
+and restarts it there on `127.0.0.1:8083`. The first time, it stops and asks you
 to create `soundboard.env` with a password on the server. See
 [deploy/DEPLOY.md](deploy/DEPLOY.md) for that and for the HTTPS proxy setup.
 `make build` makes just the zip in `dist/`.
