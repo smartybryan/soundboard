@@ -47,7 +47,10 @@ to create `soundboard.env` with a password on the server. See
 - **Practice bar** — after you play a voice, record your own take and
   **Compare** plays the reference followed by your attempt. Takes are kept only
   in the page and are not saved.
-- **Arrange** — drag voices to reorder them; click one to edit or delete it.
+- **Arrange** — drag voices to reorder them, click one to edit it, or click
+  its ✕ to delete it (with its sound; this can't be undone).
+- **✎ Edit** in the practice bar opens the voice you're practicing, to rename it,
+  replace its sound, or delete it.
 
 Recording turns off the browser's echo cancellation, noise suppression and auto
 gain so the clip sounds like your performance. Use headphones while recording.

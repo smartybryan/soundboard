@@ -171,8 +171,27 @@ kbd {
 .tile.no-sound .tile-notes::before { content: "No sound yet · click to record"; display: block; font-weight: 600; }
 .tile.playing { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--tile); }
 
+.tile-wrap { position: relative; display: flex; }
+.tile-wrap > .tile { flex: 1; }
+.tile-delete {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.35);
+  color: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.tile-delete:hover { background: var(--record); }
+.tile-delete:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
 .arranging .tile { cursor: grab; }
-.arranging .tile .tile-icon::after { content: "✎"; }
 .tile.dragging { opacity: 0.4; }
 .tile.drop-target { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--ink); }
 

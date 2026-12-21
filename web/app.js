@@ -304,7 +304,38 @@ function tileFor(b, i) {
       moveButton(e.dataTransfer.getData("text/plain"), b.id);
     });
   }
-  return el;
+
+  // The tile is itself a button, so the delete button sits beside it in a wrapper.
+  const wrap = document.createElement("div");
+  wrap.className = "tile-wrap";
+  wrap.append(el);
+  if (state.arranging) {
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "tile-delete";
+    del.textContent = "✕";
+    del.title = `Delete ${b.name}`;
+    del.setAttribute("aria-label", `Delete ${b.name}`);
+    del.addEventListener("click", async () => {
+      try {
+        await deleteVoice(b);
+      } catch (err) {
+        alert(`Couldn't delete "${b.name}": ${err.message}`);
+      }
+    });
+    wrap.append(del);
+  }
+  return wrap;
+}
+
+// Asks first, then deletes the voice and its sound. Returns false if cancelled.
+async function deleteVoice(b) {
+  if (!confirm(`Delete "${b.name}" and its sound? This can't be undone.`)) return false;
+  await api("DELETE", `/api/buttons/${b.id}`);
+  if (state.playingId === b.id) stop();
+  if (state.practiceId === b.id) { state.practiceId = null; clearTake(); }
+  await load();
+  return true;
 }
 
 async function moveButton(fromId, toId) {
@@ -368,6 +399,10 @@ $("#p-take").addEventListener("click", () => state.take && playUrls([state.take.
 $("#p-both").addEventListener("click", () => {
   const b = byId(state.practiceId);
   if (b?.soundUrl && state.take) playUrls([b.soundUrl, state.take.url], b.id);
+});
+$("#p-edit").addEventListener("click", () => {
+  const b = byId(state.practiceId);
+  if (b) openEditor(b);
 });
 $("#p-close").addEventListener("click", () => {
   practiceRec.cancel();
@@ -492,12 +527,9 @@ $("#editor-form").addEventListener("submit", async (e) => {
 
 $("#f-delete").addEventListener("click", async () => {
   const b = editor.button;
-  if (!b || !confirm(`Delete "${b.name}" and its sound? This can't be undone.`)) return;
+  if (!b) return;
   try {
-    await api("DELETE", `/api/buttons/${b.id}`);
-    if (state.practiceId === b.id) { state.practiceId = null; clearTake(); }
-    editor.dialog.close();
-    await load();
+    if (await deleteVoice(b)) editor.dialog.close();
   } catch (err) {
     showError(err.message);
   }
@@ -513,7 +545,7 @@ $("#edit-toggle").addEventListener("click", (e) => {
   e.currentTarget.setAttribute("aria-pressed", String(state.arranging));
   e.currentTarget.textContent = state.arranging ? "Done" : "Arrange";
   $("#hint").innerHTML = state.arranging
-    ? "Drag voices to reorder them. Click one to edit it."
+    ? "Drag voices to reorder them. Click one to edit it, or ✕ to delete it."
     : 'Click a voice to hear it. Keys <kbd>1</kbd>–<kbd>0</kbd> play the first ten, <kbd>Esc</kbd> stops.';
   stop();
   render();
